@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Flying Fighter Jet Game</title>
+
+<style>
+body {
+    margin: 0;
+    background: black;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+}
+
+/* Start Screen */
+#startScreen {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+}
+
+#startScreen button {
+    padding: 15px 30px;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+/* Score */
+#scoreBoard {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    color: white;
+    font-size: 18px;
+}
+
+/* Plane */
+#plane {
+    position: absolute;
+    width: 80px;
+    height: 80px;
+    background: url("plane.png") no-repeat center;
+    background-size: contain;
+    left: 50px;
+    top: 200px;
+}
+
+/* Obstacle */
+.obstacle {
+    position: absolute;
+    width: 40px;
+    height: 80px;
+    background: red;
+}
+</style>
+</head>
+
+<body>
+
+<div id="startScreen">
+    <h1>Flying Fighter Jet</h1>
+    <button onclick="startGame()">Start Game</button>
+</div>
+
+<div id="scoreBoard">
+    Score: <span id="score">0</span><br>
+    High Score: <span id="highScore">0</span>
+</div>
+
+<div id="plane"></div>
+
+<script>
+let plane = document.getElementById("plane");
+let scoreEl = document.getElementById("score");
+let highScoreEl = document.getElementById("highScore");
+let startScreen = document.getElementById("startScreen");
+
+let score = 0;
+let highScore = localStorage.getItem("highScore") || 0;
+highScoreEl.innerText = highScore;
+
+let gameInterval, obstacleInterval;
+let planeTop = 200;
+let gameRunning = false;
+
+/* Start Game */
+function startGame() {
+    startScreen.style.display = "none";
+    score = 0;
+    scoreEl.innerText = score;
+    planeTop = 200;
+    plane.style.top = planeTop + "px";
+    gameRunning = true;
+
+    gameInterval = setInterval(updateGame, 20);
+    obstacleInterval = setInterval(createObstacle, 1500);
+}
+
+/* Controls */
+document.addEventListener("keydown", e => {
+    if (!gameRunning) return;
+    if (e.key === "ArrowUp" && planeTop > 0) planeTop -= 20;
+    if (e.key === "ArrowDown" && planeTop < window.innerHeight - 80) planeTop += 20;
+    plane.style.top = planeTop + "px";
+});
+
+/* Obstacles */
+function createObstacle() {
+    let obs = document.createElement("div");
+    obs.classList.add("obstacle");
+    obs.style.left = window.innerWidth + "px";
+    obs.style.top = Math.random() * (window.innerHeight - 80) + "px";
+    document.body.appendChild(obs);
+
+    let move = setInterval(() => {
+        if (!gameRunning) {
+            clearInterval(move);
+            obs.remove();
+            return;
+        }
+
+        let left = parseInt(obs.style.left);
+        obs.style.left = left - 5 + "px";
+
+        if (left < -50) {
+            obs.remove();
+            clearInterval(move);
+            score++;
+            scoreEl.innerText = score;
+        }
+
+        if (checkCollision(plane, obs)) {
+            endGame();
+        }
+    }, 20);
+}
+
+/* Collision */
+function checkCollision(a, b) {
+    let r1 = a.getBoundingClientRect();
+    let r2 = b.getBoundingClientRect();
+    return !(r1.right < r2.left || r1.left > r2.right ||
+             r1.bottom < r2.top || r1.top > r2.bottom);
+}
+
+/* End Game */
+function endGame() {
+    gameRunning = false;
+    clearInterval(gameInterval);
+    clearInterval(obstacleInterval);
+
+    if (score > highScore) {
+        highScore = score;
+        localStorage.setItem("highScore", highScore);
+        highScoreEl.innerText = highScore;
+    }
+
+    setTimeout(() => {
+        alert("Game Over! Your Score: " + score);
+        startScreen.style.display = "flex";
+    }, 200);
+}
+
+function updateGame() {}
+</script>
+
+</body>
+</html>
